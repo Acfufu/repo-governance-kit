@@ -3,6 +3,7 @@
 # Enable once per clone: git config core.hooksPath .githooks
 
 # GOV:START
+# Managed by repo-governance-kit (https://github.com/Acfufu/repo-governance-kit)
 set -eu
 
 staged=$(git diff --cached --name-only --diff-filter=ACMR)

@@ -4,6 +4,8 @@
 > `CLAUDE.md` is a thin compatibility pointer (`@AGENTS.md` + `@LESSONS.md`).
 
 <!-- GOV:START -->
+> Governed with [repo-governance-kit](https://github.com/Acfufu/repo-governance-kit) (Apache-2.0) · upgrade via `bootstrap.mjs --upgrade`.
+
 ## Pre-Change Mandatory Actions
 
 1. **Read before editing**: Always `read_file` [LESSONS.md](LESSONS.md) before modifying code or running acceptance checks (do not rely on memory).{{DECISIONS_READ_LINE}}

@@ -1,6 +1,6 @@
 # Contributing to {{PROJECT_NAME}}
 
-Thank you for contributing! Please review [AGENTS.md](./AGENTS.md) before making changes.
+Thank you for contributing! This repository uses [repo-governance-kit](https://github.com/Acfufu/repo-governance-kit) for AI-assisted engineering governance — please review [AGENTS.md](./AGENTS.md) before making changes.
 
 ## Local Setup
 

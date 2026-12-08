@@ -4,7 +4,7 @@
 
 | Capability / File | `lite` | `standard` | `strict-oss` | Notes |
 | :--- | :---: | :---: | :---: | :--- |
-| `tools/gov/*.mjs` (zero-dep Node >= 20) | Yes | Yes | Yes | Upgraded via `--upgrade` |
+| `tools/gov/*.mjs` + `NOTICE` + `LICENSE` (zero-dep Node >= 20 + Apache-2.0 notices) | Yes | Yes | Yes | Upgraded via `--upgrade` |
 | `.governance.json` | Yes | Yes | Yes | Never overwritten on `--upgrade` |
 | `AGENTS.md` + `CLAUDE.md` | Yes | Yes | Yes | Idempotent `GOV:START/END` merge |
 | `LESSONS.md` (<=150 lines, dual-axis `Seen`) | Yes | Yes | Yes | Never overwritten |

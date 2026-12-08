@@ -66,6 +66,38 @@ for (const [profile, lang, markerFile] of [
     ok(retro.status === 0, `${profile}/${lang} runs retro-digest --json cleanly`, retro.stderr);
 
     const cfg = JSON.parse(readFileSync(join(dir, '.governance.json'), 'utf8'));
+    ok(
+      cfg.kit?.name === 'repo-governance-kit' &&
+        Boolean(cfg.kit?.version) &&
+        cfg.kit?.repository === 'https://github.com/Acfufu/repo-governance-kit',
+      `${profile}/${lang} records kit provenance metadata in .governance.json`,
+    );
+    ok(
+      existsSync(join(dir, 'tools/gov/NOTICE')) &&
+        readFileSync(join(dir, 'tools/gov/NOTICE'), 'utf8').includes('repo-governance-kit') &&
+        existsSync(join(dir, 'tools/gov/LICENSE')) &&
+        readFileSync(join(dir, 'tools/gov/LICENSE'), 'utf8').includes('Apache License'),
+      `${profile}/${lang} vendors Apache-2.0 NOTICE and LICENSE under tools/gov/`,
+    );
+    ok(
+      ['config.mjs', 'baseline-ratchet.mjs', 'retro-digest.mjs', 'gov-ratchet.mjs', 'check-runner.mjs'].every((f) => {
+        const src = readFileSync(join(dir, 'tools/gov', f), 'utf8');
+        return src.includes('SPDX-License-Identifier: Apache-2.0') && src.includes('https://github.com/Acfufu/repo-governance-kit');
+      }),
+      `${profile}/${lang} vendored scripts carry SPDX & source headers`,
+    );
+    ok(
+      readFileSync(join(dir, 'AGENTS.md'), 'utf8').includes('repo-governance-kit') &&
+        readFileSync(join(dir, '.githooks/pre-commit'), 'utf8').includes('repo-governance-kit'),
+      `${profile}/${lang} AGENTS.md and pre-commit include managed provenance link`,
+    );
+    if (profile === 'strict-oss') {
+      ok(
+        readFileSync(join(dir, 'CONTRIBUTING.md'), 'utf8').includes('repo-governance-kit') &&
+          readFileSync(join(dir, '.github/workflows/pr-triage.yml'), 'utf8').includes('repo-governance-kit'),
+        'strict-oss CONTRIBUTING.md and pr-triage.yml reference repo-governance-kit',
+      );
+    }
     if (markerFile === 'pyproject.toml') ok(cfg.runner.syntax.pythonRoots.includes('src'), 'standard/python auto-detected pythonRoots');
     if (markerFile === 'package.json') ok(cfg.licenseSync.enabled === true && cfg.workflows.enforceCiReleaseAlignment === true, 'strict-oss/node wired license & CI/Release alignment');
   });
@@ -75,6 +107,7 @@ console.log('2. brownfield merge preservation & --upgrade idempotency:');
 withSandbox((dir) => {
   writeFileSync(join(dir, 'AGENTS.md'), '# Custom Agents\n\nKeep my custom rule intact.\n', 'utf8');
   writeFileSync(join(dir, 'CLAUDE.md'), '# Existing Claude notes\n', 'utf8');
+  writeFileSync(join(dir, 'LICENSE'), 'MIT License\n\nCopyright (c) 2026 Downstream Author\n', 'utf8');
   mkdirSync(join(dir, '.githooks'), { recursive: true });
   writeFileSync(join(dir, '.githooks/pre-commit'), '#!/bin/sh\necho custom-lint\nexit 0\n', 'utf8');
   writeFileSync(
@@ -95,14 +128,19 @@ withSandbox((dir) => {
   ok(lessonsAfter.includes('Custom active lesson'), 'existing LESSONS.md is never overwritten');
   ok(existsSync(join(dir, 'AGENT-INSTALL.md')), '--with-agent-install creates AGENT-INSTALL.md');
 
-  // Corrupt vendored gov-ratchet & verify --upgrade restores it without touching .governance.json
+  // Corrupt vendored gov-ratchet & NOTICE, and verify --upgrade restores them without touching .governance.json or root LICENSE
   writeFileSync(join(dir, 'tools/gov/gov-ratchet.mjs'), '// tampered\n', 'utf8');
+  writeFileSync(join(dir, 'tools/gov/NOTICE'), 'tampered notice\n', 'utf8');
   const cfgBefore = readFileSync(join(dir, '.governance.json'), 'utf8');
   const up = runBootstrap({ target: dir, profile: 'standard', lang: 'en', upgrade: true });
   const cfgAfter = readFileSync(join(dir, '.governance.json'), 'utf8');
   const restored = readFileSync(join(dir, 'tools/gov/gov-ratchet.mjs'), 'utf8');
+  const restoredNotice = readFileSync(join(dir, 'tools/gov/NOTICE'), 'utf8');
+  const rootLicenseAfter = readFileSync(join(dir, 'LICENSE'), 'utf8');
   ok(cfgBefore === cfgAfter, '--upgrade never overwrites .governance.json');
+  ok(rootLicenseAfter.startsWith('MIT License'), 'bootstrap never overwrites downstream root LICENSE');
   ok(restored.includes('runGovRatchet'), '--upgrade restores vendored tools/gov/ scripts');
+  ok(restoredNotice.includes('repo-governance-kit'), '--upgrade restores vendored tools/gov/NOTICE');
   ok(up.operations.some((o) => o.path === 'AGENTS.md' && o.action === 'unchanged'), 'second run leaves GOV:START/END block idempotently unchanged');
 });
 
@@ -113,7 +151,22 @@ console.log('3. plugin manifests & zero always-on footprint:');
   const allowedAgy = new Set(['name', 'displayName', 'description', 'version', 'author', 'homepage', 'repository', 'logo', 'suggestedPrompts', 'disabled']);
   const extraKeys = Object.keys(agyManifest).filter((k) => !allowedAgy.has(k));
   ok(extraKeys.length === 0 && Array.isArray(agyManifest.suggestedPrompts) && agyManifest.suggestedPrompts.length === 3, 'root plugin.json follows Antigravity schema strictly', extraKeys);
-  ok(claudeManifest.skills === './skills/' && claudeManifest.license === 'Apache-2.0', '.claude-plugin/plugin.json follows Magpie/Claude schema');
+  ok(
+    agyManifest.repository === 'https://github.com/Acfufu/repo-governance-kit' &&
+      agyManifest.homepage === 'https://github.com/Acfufu/repo-governance-kit',
+    'root plugin.json declares repository and homepage URLs',
+  );
+  ok(
+    claudeManifest.skills === './skills/' &&
+      claudeManifest.license === 'Apache-2.0' &&
+      claudeManifest.repository === 'https://github.com/Acfufu/repo-governance-kit',
+    '.claude-plugin/plugin.json follows Magpie/Claude schema with repository URL',
+  );
+  ok(
+    existsSync(join(KIT_ROOT, 'CITATION.cff')) &&
+      readFileSync(join(KIT_ROOT, 'CITATION.cff'), 'utf8').includes(`version: ${agyManifest.version}`),
+    'CITATION.cff exists and matches plugin version',
+  );
   ok(!existsSync(join(KIT_ROOT, 'rules')) && !existsSync(join(KIT_ROOT, 'hooks.json')), 'plugin ships zero always-on rules/ or hooks.json');
   for (const s of ['gov-bootstrap', 'gov-retro', 'gov-verify', 'gov-ratchet-author']) {
     const md = readFileSync(join(KIT_ROOT, 'skills', s, 'SKILL.md'), 'utf8');

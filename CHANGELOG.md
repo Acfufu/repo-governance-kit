@@ -7,3 +7,4 @@
   - `scripts/bootstrap.mjs` with heuristic stack detection, 3 profiles (`lite`, `standard`, `strict-oss`), `--lang en|zh|bilingual`, and idempotent `GOV:START/END` upgrades.
   - 5 runnable L3 ratchet recipes (`recipes/01..05`).
   - Dual plugin manifests (`plugin.json` + `.claude-plugin/plugin.json`) and 4 on-demand skills (`gov-bootstrap`, `gov-retro`, `gov-verify`, `gov-ratchet-author`).
+  - Built-in Apache-2.0 attribution & provenance (`SPDX` source headers, vendored `tools/gov/NOTICE` & `LICENSE`, `.governance.json` `kit` metadata, managed-block & PR triage links, `CITATION.cff`, and optional README badge).

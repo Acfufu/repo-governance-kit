@@ -3,6 +3,8 @@
 > Single source of truth for AI agents / 唯一 Agent 规范真源 (`CLAUDE.md` imports `@AGENTS.md` + `@LESSONS.md`).
 
 <!-- GOV:START -->
+> Governed with [repo-governance-kit](https://github.com/Acfufu/repo-governance-kit) (Apache-2.0) / 基于该套件治理 · upgrade via `bootstrap.mjs --upgrade`.
+
 ## Pre-Change Mandatory Actions / 改前硬动作
 
 1. Always `read_file` [LESSONS.md](LESSONS.md) before editing or verifying. / 改码与验收前先读错题本。{{DECISIONS_READ_LINE_BI}}

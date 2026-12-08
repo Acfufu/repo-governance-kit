@@ -1,3 +1,7 @@
+// Copyright 2026 Acfufu
+// SPDX-License-Identifier: Apache-2.0
+// Source: https://github.com/Acfufu/repo-governance-kit
+//
 // config.mjs — Configuration loader, defaults, and path-rule helpers for repo-governance-kit.
 // Zero external dependencies; Node.js >= 20 standard library only.
 import { existsSync, readFileSync } from 'node:fs';

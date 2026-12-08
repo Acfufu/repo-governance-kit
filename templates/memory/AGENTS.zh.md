@@ -3,6 +3,8 @@
 > 本文件是 `{{PROJECT_NAME}}` 仓库的唯一 Agent 规范真源（`CLAUDE.md` 仅作 `@AGENTS.md` + `@LESSONS.md` 薄指针）。
 
 <!-- GOV:START -->
+> 本仓库工程治理框架基于 [repo-governance-kit](https://github.com/Acfufu/repo-governance-kit)（Apache-2.0）· 可通过 `bootstrap.mjs --upgrade` 幂等升级。
+
 ## 改码/验收前硬动作
 
 1. **改前必读（勿凭记忆）**：开工前必须先 `read_file` [LESSONS.md](LESSONS.md)。{{DECISIONS_READ_LINE_ZH}}

@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// Copyright 2026 Acfufu
+// SPDX-License-Identifier: Apache-2.0
+// Source: https://github.com/Acfufu/repo-governance-kit
+//
 // gov-ratchet.mjs — Configuration-driven static governance & hygiene ratchet.
 // Zero external dependencies; Node.js >= 20 standard library only.
 //

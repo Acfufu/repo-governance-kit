@@ -39,6 +39,7 @@
 - [Repository Layout](#repository-layout)
 - [Frequently Asked Questions (FAQ)](#frequently-asked-questions-faq)
 - [Self-Verification & Contributing](#self-verification--contributing)
+- [Attribution and Optional Badge](#attribution-and-optional-badge)
 - [License](#license)
 
 ---
@@ -220,7 +221,7 @@ node /path/to/your-repo/tools/gov/retro-digest.mjs
 
 | Capability / Generated File | `lite` | `standard` (Default) | `strict-oss` | Upgrade Behavior (`--upgrade`) |
 | :--- | :---: | :---: | :---: | :--- |
-| `tools/gov/*.mjs` (5 zero-dep core engines) | Yes | Yes | Yes | Overwritten cleanly with latest kit version |
+| `tools/gov/*.mjs` + `NOTICE` + `LICENSE` (5 zero-dep engines + Apache-2.0 notices) | Yes | Yes | Yes | Overwritten cleanly with latest kit version |
 | `.governance.json` | Yes | Yes | Yes | Never overwritten (preserves local tuning) |
 | `AGENTS.md` + `CLAUDE.md` | Yes | Yes | Yes | Idempotent `<!-- GOV:START -->` .. `<!-- GOV:END -->` merge |
 | `LESSONS.md` (`<= 150` lines, dual-axis `Seen`) | Yes | Yes | Yes | Never overwritten |
@@ -395,6 +396,21 @@ node core/retro-digest.mjs
 
 ---
 
+## Attribution and Optional Badge
+
+When you bootstrap a repository with `repo-governance-kit`, attribution is handled automatically without touching your project's root `LICENSE`:
+
+- **`tools/gov/NOTICE` & `tools/gov/LICENSE`**: Vendored alongside `tools/gov/*.mjs` (with `SPDX-License-Identifier: Apache-2.0` file headers) so downstream redistributions comply with Apache-2.0 Section 4 out of the box.
+- **`.governance.json` (`kit` metadata)** & managed `GOV:START` / `GOV:END` blocks (`AGENTS.md`, `.githooks/pre-commit`, `CONTRIBUTING.md`, `pr-triage.yml`): Carry lightweight links back to this repository without inflating AI startup context.
+
+If you would like to publicly show that your repository uses this toolkit, you can add this optional badge to your `README.md`:
+
+```markdown
+[![Governance: repo-governance-kit](https://img.shields.io/badge/governance-repo--governance--kit-blue?style=flat-square)](https://github.com/Acfufu/repo-governance-kit)
+```
+
+---
+
 ## License
 
-Licensed under the **Apache License 2.0** (`Apache-2.0`). See [LICENSE](./LICENSE) and [NOTICE](./NOTICE) for full copyright and attribution details.
+Licensed under the **Apache License 2.0** (`Apache-2.0`). See [LICENSE](./LICENSE), [NOTICE](./NOTICE), and [CITATION.cff](./CITATION.cff) for full copyright, attribution, and citation details.

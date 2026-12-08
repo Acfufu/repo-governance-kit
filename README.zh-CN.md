@@ -33,6 +33,7 @@
 - [CLI 命令与参数速查](#cli-命令与参数速查)
 - [常见问题（FAQ）](#常见问题faq)
 - [自检与贡献](#自检与贡献)
+- [署名声明与可选徽章](#署名声明与可选徽章)
 - [开源许可](#开源许可)
 
 ---
@@ -193,7 +194,7 @@ node ./repo-governance-kit/scripts/bootstrap.mjs \
 
 | 能力 / 产物 | `lite` | `standard`（默认） | `strict-oss` | `--upgrade` 升级行为 |
 | :--- | :---: | :---: | :---: | :--- |
-| `tools/gov/*.mjs`（5 个零依赖核心引擎） | 有 | 有 | 有 | 同步更新为最新版 |
+| `tools/gov/*.mjs` + `NOTICE` + `LICENSE`（5 个零依赖引擎与 Apache-2.0 声明） | 有 | 有 | 有 | 同步更新为最新版 |
 | `.governance.json` | 有 | 有 | 有 | 永不覆盖（保留项目调优） |
 | `AGENTS.md` + `CLAUDE.md` | 有 | 有 | 有 | `GOV:START`..`GOV:END` 幂等合并 |
 | `LESSONS.md`（<=150 行 + 双轴 `Seen`） | 有 | 有 | 有 | 永不覆盖 |
@@ -263,6 +264,21 @@ node core/retro-digest.mjs
 
 ---
 
+## 署名声明与可选徽章
+
+使用 `bootstrap.mjs` 初始化仓库时，工具会在不覆盖目标仓库根目录 `LICENSE` 的前提下自动完成 Apache-2.0 归属与溯源声明：
+
+- **`tools/gov/NOTICE` 与 `tools/gov/LICENSE`**：随 `tools/gov/*.mjs`（均带 `SPDX-License-Identifier: Apache-2.0` 版权与来源头）一同落盘，直接满足 Apache-2.0 第 4 条再分发声明义务，并在 `--upgrade` 时保持同步。
+- **`.governance.json`（`kit` 元数据）与受管区块**：在 `AGENTS.md`、`.githooks/pre-commit`、`CONTRIBUTING.md` 及 `pr-triage.yml` 底部附带轻量溯源链接，且不增加 AI 启动上下文负担。
+
+如果你想在自己项目的 `README.md` 中公开声明采用了本治理套件，可复制以下可选徽章：
+
+```markdown
+[![Governance: repo-governance-kit](https://img.shields.io/badge/governance-repo--governance--kit-blue?style=flat-square)](https://github.com/Acfufu/repo-governance-kit)
+```
+
+---
+
 ## 开源许可
 
-基于 **Apache License 2.0**（`Apache-2.0`）发布，详见 [LICENSE](./LICENSE) 与 [NOTICE](./NOTICE)。
+基于 **Apache License 2.0**（`Apache-2.0`）发布，详见 [LICENSE](./LICENSE)、[NOTICE](./NOTICE) 与 [CITATION.cff](./CITATION.cff)。

@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// Copyright 2026 Acfufu
+// SPDX-License-Identifier: Apache-2.0
+// Source: https://github.com/Acfufu/repo-governance-kit
+//
 // bootstrap.mjs — Non-destructive governance initializer and upgrader.
 // Zero external dependencies; Node.js >= 20 standard library only.
 import {
@@ -14,6 +18,13 @@ import { fileURLToPath } from 'node:url';
 import { deepMerge, DEFAULT_CONFIG, getCliArg, hasCliFlag, toPosixPath } from '../core/config.mjs';
 
 const KIT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const KIT_PLUGIN = JSON.parse(readFileSync(join(KIT_ROOT, 'plugin.json'), 'utf8'));
+const KIT_REPO_URL = KIT_PLUGIN.repository || 'https://github.com/Acfufu/repo-governance-kit';
+const KIT_META = {
+  name: KIT_PLUGIN.name || 'repo-governance-kit',
+  version: KIT_PLUGIN.version || '0.1.0',
+  repository: KIT_REPO_URL,
+};
 const CORE_FILES = [
   'config.mjs',
   'baseline-ratchet.mjs',
@@ -21,6 +32,7 @@ const CORE_FILES = [
   'gov-ratchet.mjs',
   'check-runner.mjs',
 ];
+const ATTRIBUTION_FILES = ['NOTICE', 'LICENSE'];
 
 const VALID_PROFILES = new Set(['lite', 'standard', 'strict-oss']);
 const VALID_LANGS = new Set(['en', 'zh', 'bilingual']);
@@ -236,6 +248,7 @@ function buildGovernanceObject({
 
   return deepMerge(DEFAULT_CONFIG, {
     schemaVersion: 1,
+    kit: KIT_META,
     profile,
     lang,
     project: {
@@ -414,12 +427,19 @@ export function runBootstrap(options = {}) {
     }
   };
 
-  // 1. Always vendor zero-dependency core engines (overwritten on --upgrade)
+  // 1. Always vendor zero-dependency core engines and Apache-2.0 attribution files (overwritten on --upgrade)
   for (const file of CORE_FILES) {
     const src = readFileSync(join(KIT_ROOT, 'core', file), 'utf8');
     writeTarget(`${toolsDir}/${file}`, src, {
       overwrite: upgrade,
       executable: file !== 'config.mjs',
+    });
+  }
+  for (const file of ATTRIBUTION_FILES) {
+    const src = readFileSync(join(KIT_ROOT, file), 'utf8');
+    writeTarget(`${toolsDir}/${file}`, src, {
+      overwrite: upgrade,
+      executable: false,
     });
   }
 
@@ -585,6 +605,7 @@ function main() {
     console.log(`  [${op.action}] ${op.path}`);
   }
   console.log(`\nNext: git -C ${JSON.stringify(res.targetRoot)} config core.hooksPath .githooks && node ${res.toolsDir}/check-runner.mjs --fast`);
+  console.log(`Attribution: ${res.toolsDir}/NOTICE and ${res.toolsDir}/LICENSE vendored (Apache-2.0). Optional README badge: ${KIT_REPO_URL}#attribution-and-optional-badge`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// Copyright 2026 Acfufu
+// SPDX-License-Identifier: Apache-2.0
+// Source: https://github.com/Acfufu/repo-governance-kit
+//
 // baseline-ratchet.mjs — Reusable numeric debt ratchet engine.
 // Counts pattern matches across tracked source files while respecting comment/block
 // exemptions, fails if any count rises above its recorded baseline, and emits

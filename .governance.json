@@ -60,6 +60,11 @@
       {
         "path": ".claude-plugin/plugin.json",
         "regex": "\"version\"\\s*:\\s*\"([^\"]+)\""
+      },
+      {
+        "path": "CITATION.cff",
+        "regex": "^version:\\s*([^\\s]+)",
+        "flags": "m"
       }
     ]
   },

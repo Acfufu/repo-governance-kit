@@ -5,6 +5,8 @@
   "author": {
     "name": "Acfufu"
   },
+  "homepage": "https://github.com/Acfufu/repo-governance-kit",
+  "repository": "https://github.com/Acfufu/repo-governance-kit",
   "license": "Apache-2.0",
   "skills": "./skills/"
 }

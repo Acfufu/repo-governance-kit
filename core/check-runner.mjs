@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// Copyright 2026 Acfufu
+// SPDX-License-Identifier: Apache-2.0
+// Source: https://github.com/Acfufu/repo-governance-kit
+//
 // check-runner.mjs — Unified zero-dependency offline verification orchestrator.
 // Enforces a single suite manifest, orphan test file detection, multi-language
 // syntax pre-checks, `--fast` sub-second gating, and OS-aware `--ci` filtering.

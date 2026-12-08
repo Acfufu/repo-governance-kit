@@ -217,6 +217,8 @@ jobs:
                 'Automated triage found item(s) to complete (updating the PR body or pushing commits re-runs this check):',
                 '',
                 ...issues.map((i) => `- ${i}`),
+                '',
+                '<sub>Governance triage powered by [repo-governance-kit](https://github.com/Acfufu/repo-governance-kit).</sub>',
               ].join('\n');
               if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
               else await github.rest.issues.createComment({ owner, repo, issue_number: pull_number, body });
@@ -225,6 +227,6 @@ jobs:
                 owner,
                 repo,
                 comment_id: existing.id,
-                body: `${MARKER}\nAll PR triage checks are now satisfied.`,
+                body: `${MARKER}\nAll PR triage checks are now satisfied.\n\n<sub>Governance triage powered by [repo-governance-kit](https://github.com/Acfufu/repo-governance-kit).</sub>`,
               });
             }

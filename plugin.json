@@ -6,6 +6,8 @@
   "author": {
     "name": "Acfufu"
   },
+  "homepage": "https://github.com/Acfufu/repo-governance-kit",
+  "repository": "https://github.com/Acfufu/repo-governance-kit",
   "suggestedPrompts": [
     "Bootstrap engineering governance (AGENTS.md, LESSONS.md, and zero-dep ratchets) for this repository",
     "Run a retrospective digest on recent commits and update LESSONS.md / promotions",

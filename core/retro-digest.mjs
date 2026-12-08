@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// Copyright 2026 Acfufu
+// SPDX-License-Identifier: Apache-2.0
+// Source: https://github.com/Acfufu/repo-governance-kit
+//
 // retro-digest.mjs — Zero-dependency, strictly read-only retrospective signal collector.
 // Scans git commit history and LESSONS.md (driven by .governance.json) to surface:
 //   1. Same-scope rework clusters (`fix(scope)` shortly following `feat/fix/perf(scope)`)
