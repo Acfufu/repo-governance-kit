@@ -18,27 +18,27 @@
 
 ```bash
 # 预览接入方案（--profile lite|standard|strict-oss，--lang en|zh|bilingual）
-node /Users/acfufu/Codehub/repo-governance-kit/scripts/bootstrap.mjs --target /path/to/repo --profile standard --lang zh --dry-run
+node /path/to/repo-governance-kit/scripts/bootstrap.mjs --target /path/to/repo --profile standard --lang zh --dry-run
 
 # 执行初始化（幂等保留已有手写文档）
-node /Users/acfufu/Codehub/repo-governance-kit/scripts/bootstrap.mjs --target /path/to/repo --profile standard --lang zh
+node /path/to/repo-governance-kit/scripts/bootstrap.mjs --target /path/to/repo --profile standard --lang zh
 
 # 启用本地 pre-commit hook 并跑通首次校验
 git -C /path/to/repo config core.hooksPath .githooks
 node /path/to/repo/tools/gov/check-runner.mjs --fast
 
 # 后续无损升级内嵌脚本与 GOV:START/END 块
-node /Users/acfufu/Codehub/repo-governance-kit/scripts/bootstrap.mjs --target /path/to/repo --upgrade
+node /path/to/repo-governance-kit/scripts/bootstrap.mjs --target /path/to/repo --upgrade
 ```
 
 ### 2. 接入本机 Magpie 中转层或 Antigravity
 
 ```bash
 # 经 Magpie Library 统一中转给所有 Agent（推荐）
-magpie library plugin import /Users/acfufu/Codehub/repo-governance-kit
+magpie library plugin import /path/to/repo-governance-kit
 
 # 或按单个项目精确投放
-magpie library plugin import /Users/acfufu/Codehub/repo-governance-kit agents=none
+magpie library plugin import /path/to/repo-governance-kit agents=none
 magpie library project plugin on /path/to/repo repo-governance-kit
 ```
 

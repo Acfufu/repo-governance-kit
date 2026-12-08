@@ -41,14 +41,14 @@ node /path/to/repo-governance-kit/scripts/bootstrap.mjs --target /path/to/repo -
 
 - **Magpie Library Hub (Cross-Agent Router)**:
   ```bash
-  magpie library plugin import /Users/acfufu/Codehub/repo-governance-kit
+  magpie library plugin import /path/to/repo-governance-kit
   # Optionally target a specific repo only:
-  # magpie library plugin import /Users/acfufu/Codehub/repo-governance-kit agents=none
+  # magpie library plugin import /path/to/repo-governance-kit agents=none
   # magpie library project plugin on /path/to/repo repo-governance-kit
   ```
 - **Antigravity Native Plugin**:
   ```bash
-  ln -s /Users/acfufu/Codehub/repo-governance-kit ~/.gemini/config/plugins/repo-governance-kit
+  ln -s /path/to/repo-governance-kit ~/.gemini/config/plugins/repo-governance-kit
   ```
 
 ## Self-Verification

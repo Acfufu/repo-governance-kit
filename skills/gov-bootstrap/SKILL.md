@@ -11,6 +11,11 @@ description: >-
 
 Use this skill to adopt or upgrade `repo-governance-kit` in a target repository without overwriting existing human-authored rules.
 
+## Locating `<KIT_ROOT>`
+
+- Native plugin / repo checkout: two levels up from this `SKILL.md` (`../../scripts/bootstrap.mjs`).
+- Magpie skill router (`magpie-skills`): `$HOME/.config/magpie/library/plugins/repo-governance-kit` (or read `.source` from `magpie library plugin list --json`).
+
 ## Workflow
 
 1. **Inspect the target repository** first (read directory layout, existing `AGENTS.md`, `CLAUDE.md`, `.githooks/`, `.github/workflows/`, and language markers).

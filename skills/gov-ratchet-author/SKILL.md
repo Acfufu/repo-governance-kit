@@ -11,6 +11,11 @@ description: >-
 
 Text rules get forgotten under context pressure; mechanical ratchets hold the line permanently and keep `LESSONS.md` under its 150-line budget.
 
+## Locating `<KIT_ROOT>`
+
+- Native plugin / repo checkout: two levels up from this `SKILL.md` (`../../recipes/`).
+- Magpie skill router (`magpie-skills`): `$HOME/.config/magpie/library/plugins/repo-governance-kit` (or read `.source` from `magpie library plugin list --json`).
+
 ## Workflow
 
 1. **Pick the closest recipe** in `<KIT_ROOT>/recipes/`:
