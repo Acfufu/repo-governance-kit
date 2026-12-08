@@ -1,0 +1,36 @@
+#!/bin/sh
+# Zero-dependency read-only pre-commit gate.
+# Enable once per clone: git config core.hooksPath .githooks
+
+# GOV:START
+set -eu
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+blocked=""
+if [ -n "$staged" ]; then
+  while IFS= read -r path; do
+    [ -z "$path" ] && continue
+    case "$path" in
+      .env|.env.*|*.log|*.sqlite|*.sqlite-*|*.key|*.pem|*.p12)
+        blocked="${blocked}
+  - ${path} (sensitive local artifact must not be committed)"
+        ;;
+{{EXTRA_FORBIDDEN_CASES}}
+    esac
+  done <<EOF
+$staged
+EOF
+fi
+
+if [ -n "$blocked" ]; then
+  printf 'pre-commit BLOCKED forbidden staged file(s):%s\n' "$blocked" >&2
+  exit 1
+fi
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit ERROR: 'node' (>=20) not found in PATH" >&2
+  exit 1
+fi
+
+{{FAST_CMD}}
+# GOV:END

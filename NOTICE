@@ -1,0 +1,7 @@
+repo-governance-kit
+Copyright 2026 Acfufu
+
+This product includes software developed cleanly for cross-repository
+engineering governance under the Apache License, Version 2.0.
+Methodology and operational lessons were distilled from production
+workflows in zcode-prism (https://github.com/Acfufu/zcode-prism).

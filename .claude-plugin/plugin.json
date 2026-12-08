@@ -1,0 +1,10 @@
+{
+  "name": "repo-governance-kit",
+  "description": "Zero-dependency cross-repository AI governance toolkit: 4-tier memory docs, dual-axis LESSONS promotion funnel, read-only retrospective digest, anti-false-green verification, and static ratchets.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Acfufu"
+  },
+  "license": "Apache-2.0",
+  "skills": "./skills/"
+}

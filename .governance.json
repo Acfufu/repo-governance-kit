@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "profile": "strict-oss",
+  "lang": "en",
+  "project": {
+    "name": "repo-governance-kit",
+    "sourceRoots": ["core/", "scripts/", "recipes/", "skills/", "templates/"],
+    "generatedPaths": [],
+    "uiPaths": [],
+    "releaseCommitRegex": "^(?:chore\\(release\\):\\s*v|repo-governance-kit v)(\\d+\\.\\d+\\.\\d+)"
+  },
+  "memory": {
+    "agents": "AGENTS.md",
+    "claude": "CLAUDE.md",
+    "decisions": "docs/DECISIONS.md",
+    "facts": "docs/FACTS.md",
+    "handoff": "HANDOFF.md",
+    "requireDecisions": true,
+    "requireClaudeWiring": true,
+    "claudeMustNotImport": ["DECISIONS.md", "FACTS.md"],
+    "lessons": {
+      "path": "LESSONS.md",
+      "maxLines": 150,
+      "warnLines": 135,
+      "chronicDays": 3,
+      "acuteHits": 3
+    }
+  },
+  "retro": {
+    "reworkWindowHours": 72,
+    "requireNotRunForRoots": ["core/", "scripts/", "recipes/"],
+    "auditVerification": true,
+    "verifySignalRegex": "\\b(?:check-runner|tests?|suites?|asserts?|red\\s*check|break\\s*check|ran:|verified|passed)\\b",
+    "notRunSignalRegex": "\\bnot\\s*run\\b|未验证|未运行"
+  },
+  "hygiene": {
+    "forbiddenTrackedPatterns": [
+      { "regex": "(?:^|/)\\.env(?:\\..+)?$", "tag": "secret-env" },
+      { "regex": "(?:^|/)[^/]+\\.(?:key|pem|p12|sqlite|sqlite-wal|sqlite-shm|log)$", "tag": "sensitive-local-artifact" }
+    ],
+    "zeroDependencyRoots": ["core/", "scripts/", "recipes/", "tests/"],
+    "requiredCommunityFiles": [
+      "LICENSE",
+      "NOTICE",
+      "CONTRIBUTING.md",
+      "SECURITY.md",
+      ".github/CODEOWNERS",
+      ".github/PULL_REQUEST_TEMPLATE.md",
+      ".github/dependabot.yml",
+      ".github/release.yml"
+    ]
+  },
+  "versionSync": {
+    "enabled": true,
+    "source": {
+      "path": "plugin.json",
+      "regex": "\"version\"\\s*:\\s*\"([^\"]+)\""
+    },
+    "targets": [
+      {
+        "path": ".claude-plugin/plugin.json",
+        "regex": "\"version\"\\s*:\\s*\"([^\"]+)\""
+      }
+    ]
+  },
+  "licenseSync": {
+    "enabled": true,
+    "spdxId": "Apache-2.0",
+    "files": ["LICENSE", "NOTICE", "README.md"]
+  },
+  "workflows": {
+    "enforcePrNotRun": true,
+    "enforceCiReleaseAlignment": true,
+    "enforceWorkflowSecurity": true,
+    "prTemplate": ".github/PULL_REQUEST_TEMPLATE.md",
+    "prTriageWorkflow": ".github/workflows/pr-triage.yml",
+    "ciWorkflow": ".github/workflows/ci.yml",
+    "releaseWorkflow": ".github/workflows/release.yml"
+  },
+  "runner": {
+    "toolsDir": "core",
+    "testDir": "tests",
+    "testFileSuffix": "-test.mjs",
+    "fastCmd": "node core/check-runner.mjs --fast",
+    "syntax": {
+      "jsRoots": ["core", "scripts", "recipes", "tests"],
+      "shellScripts": [".githooks/pre-commit"],
+      "bashScripts": [],
+      "powershellScripts": [],
+      "pythonRoots": []
+    },
+    "suites": [
+      {
+        "id": "gov-ratchet-unit",
+        "file": "gov-ratchet-test.mjs",
+        "platform": "all",
+        "fast": true,
+        "label": "Governance ratchet & workflow security guards"
+      },
+      {
+        "id": "retro-digest-unit",
+        "file": "retro-digest-test.mjs",
+        "platform": "all",
+        "fast": true,
+        "label": "Retrospective digest git churn & dual-axis queue"
+      },
+      {
+        "id": "recipes-unit",
+        "file": "recipes-test.mjs",
+        "platform": "all",
+        "fast": true,
+        "label": "All 5 L3 ratchet recipes (positive + negative cases)"
+      },
+      {
+        "id": "bootstrap-e2e",
+        "file": "bootstrap-test.mjs",
+        "platform": "all",
+        "fast": false,
+        "label": "Bootstrap 3 profiles, 3 languages, brownfield merge & --upgrade"
+      }
+    ]
+  }
+}

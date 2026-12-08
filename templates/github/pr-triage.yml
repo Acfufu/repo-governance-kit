@@ -1,0 +1,230 @@
+name: PR Triage
+
+# SECURITY INVARIANT (enforced by gov-ratchet):
+# Runs on `pull_request_target` so first-time fork PRs get automated triage
+# feedback before CI approval. Therefore:
+#   1. NEVER run actions/checkout or execute any code from the PR branch.
+#   2. NEVER interpolate untrusted PR title/body/head_ref via ${{ ... }} in shell.
+#   3. Read PR metadata and changed files strictly via the GitHub REST API.
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-triage-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  triage:
+    name: PR Template, AI Disclosure & Hygiene Triage
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inspect PR metadata via API (no checkout)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr) return;
+
+            const author = (pr.user && pr.user.login) || '';
+            const authorType = (pr.user && pr.user.type) || '';
+            if (authorType === 'Bot' || author.endsWith('[bot]') || pr.draft) {
+              core.info(`Skipping triage for author=${author} type=${authorType} draft=${pr.draft}`);
+              return;
+            }
+
+            const SOURCE_ROOTS = {{SOURCE_ROOTS_JSON}};
+            const UI_PATHS = {{UI_PATHS_JSON}};
+            const GENERATED_PATHS = {{GENERATED_PATHS_JSON}};
+
+            const matchPrefix = (file, prefixes) =>
+              prefixes.some((p) => (p.endsWith('/') ? file.startsWith(p) : file === p || file.startsWith(`${p}/`)));
+
+            const { owner, repo } = context.repo;
+            const pull_number = pr.number;
+            const strippedBody = (pr.body || '').replace(/<!--[\s\S]*?-->/g, '');
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number,
+              per_page: 100,
+            });
+            const filenames = files.map((f) => f.filename);
+
+            function getSection(text, headingRe) {
+              const lines = text.split(/\r?\n/);
+              let inSec = false;
+              const out = [];
+              for (const line of lines) {
+                if (/^##\s+/.test(line)) {
+                  if (inSec) break;
+                  if (headingRe.test(line)) {
+                    inSec = true;
+                    continue;
+                  }
+                } else if (inSec) {
+                  out.push(line);
+                }
+              }
+              return out.join('\n').trim();
+            }
+
+            const extractField = (sec, re) => {
+              const m = sec.match(re);
+              return m ? m[1].trim() : '';
+            };
+
+            const issues = [];
+
+            // 1. Sensitive / forbidden files check
+            const forbiddenRules = [
+              { re: /(?:^|\/)(?:\.env(?:\..+)?|[^/]+\.(?:log|sqlite(?:-.*)?|key|pem|p12))$/, reason: 'sensitive local artifact (`.env`/`.log`/`.sqlite`/`.key`/`.pem`)' },
+            ];
+            const forbiddenHits = [];
+            for (const f of filenames) {
+              for (const rule of forbiddenRules) {
+                if (rule.re.test(f)) {
+                  forbiddenHits.push(`\`${f}\` (${rule.reason})`);
+                  break;
+                }
+              }
+            }
+            if (forbiddenHits.length > 0) {
+              issues.push(`**Forbidden/sensitive file(s) detected**: ${forbiddenHits.slice(0, 6).join(', ')} — please remove before merge.`);
+            }
+
+            // 2. Generated artifact edited without touching source roots
+            if (GENERATED_PATHS.length > 0) {
+              const touchedGen = filenames.some((f) => matchPrefix(f, GENERATED_PATHS));
+              const touchedSrc = filenames.some((f) => matchPrefix(f, SOURCE_ROOTS));
+              if (touchedGen && !touchedSrc) {
+                issues.push('**Generated artifact modified without source edits**: rebuild generated outputs from source rather than hand-editing.');
+              }
+            }
+
+            // 3. Summary check
+            const summarySec = getSection(strippedBody, /^##\s+(?:Summary|变更摘要)/i);
+            const nonChecklistBody = strippedBody.replace(/^\s*[-*]\s+\[[ xX]\].*$/gm, '').trim();
+            if ((summarySec ? summarySec.length : nonChecklistBody.length) < 12) {
+              issues.push('**Missing summary**: briefly describe the problem motivation and behavior change under Summary.');
+            }
+
+            // 4. AI Assistance Disclosure
+            const aiSec = getSection(strippedBody, /^##\s+(?:AI Assistance|AI\s*辅助披露)/i);
+            const usageVal = extractField(aiSec, /(?:Usage|使用情况)\*{0,2}[ \t]*[:：][ \t]*(.+)/i);
+            const modelVal = extractField(aiSec, /(?:Model|具体模型)\*{0,2}[ \t]*[:：][ \t]*(.+)/i);
+            const agentVal = extractField(aiSec, /(?:Agent(?:\s*\/\s*Tool)?|Agent\s*\/\s*工具)\*{0,2}[ \t]*[:：][ \t]*(.+)/i);
+            const isNoneLike = (v) => /^(?:none|no|n\/a|na|无|纯手写|手动|manual|-|—)$/i.test(v.trim());
+
+            let isAiAssisted = false;
+            if (!aiSec || (!usageVal && !modelVal && !agentVal)) {
+              issues.push('**Missing AI disclosure**: fill out the AI Assistance section (`None` if hand-written, or specific Model + Agent if AI-assisted).');
+            } else if (isNoneLike(usageVal) && (!modelVal || isNoneLike(modelVal)) && (!agentVal || isNoneLike(agentVal))) {
+              isAiAssisted = false;
+            } else {
+              isAiAssisted = true;
+              const missingParts = [];
+              if (!modelVal || isNoneLike(modelVal)) missingParts.push('Model');
+              if (!agentVal || isNoneLike(agentVal)) missingParts.push('Agent');
+              if (missingParts.length > 0) {
+                issues.push(`**Incomplete AI disclosure**: please specify ${missingParts.join(' and ')}.`);
+              }
+            }
+
+            // 5. UI screenshots when UI paths are touched
+            const uiChanged = UI_PATHS.length > 0 && filenames.some((f) => matchPrefix(f, UI_PATHS));
+            const hasImage =
+              /!\[[^\]]*\]\([^)]+\)/.test(strippedBody) ||
+              /<img\b[^>]*\bsrc\s*=/i.test(strippedBody) ||
+              /https:\/\/github\.com\/user-attachments\/assets\//i.test(strippedBody);
+            const needsScreenshot = uiChanged && !hasImage;
+            if (needsScreenshot) {
+              issues.push('**UI screenshots required**: attach redacted Before/After screenshots covering modified UI paths.');
+            }
+
+            // 6. Large PR without linked issue (excluding generated paths)
+            const nonGenFiles = files.filter((f) => !matchPrefix(f.filename, GENERATED_PATHS));
+            const nonGenLines = nonGenFiles.reduce((sum, f) => sum + (f.additions || 0) + (f.deletions || 0), 0);
+            const hasIssueRef = /(?:#\d+|\/(?:issues|discussions)\/\d+)/i.test(strippedBody);
+            if ((nonGenFiles.length >= 10 || nonGenLines >= 500) && !hasIssueRef) {
+              issues.push(`**Large PR without linked Issue**: ${nonGenFiles.length} non-generated files (${nonGenLines} lines) changed — link an Issue/Discussion (e.g. \`Refs #123\`).`);
+            }
+
+            // 7. Compliance checklist
+            const redlineSec = getSection(strippedBody, /^##\s+(?:Red-Lines|红线与合规核对清单)/i);
+            const hasChecked = /^\s*[-*]\s+\[[xX]\]/m.test(redlineSec);
+            const hasUnchecked = /^\s*[-*]\s+\[\s\]/m.test(redlineSec);
+            if (!redlineSec || !hasChecked || hasUnchecked) {
+              issues.push('**Compliance checklist incomplete**: confirm and check all items in the Red-Lines & Compliance Checklist.');
+            }
+
+            // 8. Explicit "Not run" disclosure when source roots change
+            const srcChanged = filenames.some((f) => matchPrefix(f, SOURCE_ROOTS));
+            if (srcChanged) {
+              const verifySec = getSection(strippedBody, /^##\s+(?:Verification|校验与测试结果)/i);
+              const notRunVal = extractField(verifySec, /(?:Not\s*run|未验证)\*{0,2}[ \t]*[:：][ \t]*(.+)/i);
+              if (!notRunVal) {
+                issues.push('**Missing explicit "Not run" disclosure**: source files changed — fill in `Not run:` (`None` if fully covered, never omit).');
+              }
+            }
+
+            // Sync labels
+            const currentLabels = new Set((pr.labels || []).map((l) => l.name));
+            const desired = {
+              'ai-assisted': isAiAssisted,
+              'needs-screenshot': needsScreenshot,
+              'needs-triage': issues.length > 0,
+            };
+            const toAdd = Object.entries(desired).filter(([n, w]) => w && !currentLabels.has(n)).map(([n]) => n);
+            const toRemove = Object.entries(desired).filter(([n, w]) => !w && currentLabels.has(n)).map(([n]) => n);
+            if (toAdd.length > 0) {
+              try {
+                await github.rest.issues.addLabels({ owner, repo, issue_number: pull_number, labels: toAdd });
+              } catch (err) {
+                core.warning(`addLabels failed: ${err.message}`);
+              }
+            }
+            for (const name of toRemove) {
+              try {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: pull_number, name });
+              } catch (err) {
+                if (err.status !== 404) core.warning(`removeLabel(${name}) failed: ${err.message}`);
+              }
+            }
+
+            // Idempotent triage comment
+            const MARKER = '<!-- gov-pr-triage -->';
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number: pull_number,
+              per_page: 100,
+            });
+            const existing = comments.find((c) => typeof c.body === 'string' && c.body.includes(MARKER));
+
+            if (issues.length > 0) {
+              const body = [
+                MARKER,
+                '### PR Triage Checklist',
+                '',
+                'Automated triage found item(s) to complete (updating the PR body or pushing commits re-runs this check):',
+                '',
+                ...issues.map((i) => `- ${i}`),
+              ].join('\n');
+              if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+              else await github.rest.issues.createComment({ owner, repo, issue_number: pull_number, body });
+            } else if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body: `${MARKER}\nAll PR triage checks are now satisfied.`,
+              });
+            }

@@ -1,0 +1,51 @@
+name: Draft Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: write
+  checks: read
+
+jobs:
+  draft-release:
+    name: Create Draft GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Verify required CI checks passed on tagged commit
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const sha = context.sha;
+            const REQUIRED_CHECKS = ['Governance & Offline Checks'];
+            const runs = await github.paginate(github.rest.checks.listForRef, { owner, repo, ref: sha, per_page: 100 });
+            for (const name of REQUIRED_CHECKS) {
+              const latest = runs.filter((r) => r.name === name).sort((a, b) => b.id - a.id)[0];
+              if (!latest || latest.status !== 'completed' || latest.conclusion !== 'success') {
+                core.setFailed(`Refusing Draft Release: ${name} did not succeed.`);
+                return;
+              }
+            }
+
+      - uses: actions/checkout@v4
+
+      - name: Create Draft Release
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const tag = context.ref.replace(/^refs\/tags\//, '');
+            const existing = await github.paginate(github.rest.repos.listReleases, { owner, repo, per_page: 50 });
+            if (existing.some((r) => r.tag_name === tag)) return;
+            await github.rest.repos.createRelease({
+              owner,
+              repo,
+              tag_name: tag,
+              name: tag,
+              body: `Release \`${tag}\` — see \`CHANGELOG.md\`.`,
+              draft: true,
+            });

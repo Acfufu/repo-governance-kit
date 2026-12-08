@@ -1,0 +1,14 @@
+{
+  "name": "repo-governance-kit",
+  "displayName": "Repo Governance Kit",
+  "description": "Zero-dependency cross-repository AI governance toolkit: 4-tier memory docs, dual-axis LESSONS promotion funnel, read-only git retrospective digest, anti-false-green verification, and static ratchets.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Acfufu"
+  },
+  "suggestedPrompts": [
+    "Bootstrap engineering governance (AGENTS.md, LESSONS.md, and zero-dep ratchets) for this repository",
+    "Run a retrospective digest on recent commits and update LESSONS.md / promotions",
+    "Verify this fix using Red/Break checks and prepare a Ran / Not run report"
+  ]
+}
