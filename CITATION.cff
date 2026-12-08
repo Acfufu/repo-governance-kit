@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you adopt repo-governance-kit or reference its governance architecture, please cite it using this metadata."
 title: "repo-governance-kit"
 version: 0.1.0
-date-released: 2026-12-08
+date-released: 2026-12-09
 license: Apache-2.0
 repository-code: "https://github.com/Acfufu/repo-governance-kit"
 url: "https://github.com/Acfufu/repo-governance-kit"

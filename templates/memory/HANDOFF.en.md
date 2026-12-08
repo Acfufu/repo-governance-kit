@@ -1,7 +1,7 @@
 # HANDOFF.md — {{PROJECT_NAME}}
 
 > **Living Handoff Card** (Updated: {{DATE}})
-> - Rules & commands: [AGENTS.md](AGENTS.md) · Mistakes: [LESSONS.md](LESSONS.md) · Decisions: [docs/DECISIONS.md](docs/DECISIONS.md)
+> - Rules & commands: [AGENTS.md](AGENTS.md) · Mistakes: [LESSONS.md](LESSONS.md){{HANDOFF_DECISIONS_LINK}}
 
 ## Current Baseline & Verification
 

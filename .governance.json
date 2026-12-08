@@ -65,6 +65,18 @@
         "path": "CITATION.cff",
         "regex": "^version:\\s*([^\\s]+)",
         "flags": "m"
+      },
+      {
+        "path": "README.md",
+        "regex": "badge/version-([^\\s-]+)-"
+      },
+      {
+        "path": "README.zh-CN.md",
+        "regex": "badge/version-([^\\s-]+)-"
+      },
+      {
+        "path": "HANDOFF.md",
+        "regex": "Version:\\s*`([^`]+)`"
       }
     ]
   },

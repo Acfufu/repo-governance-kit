@@ -1,7 +1,7 @@
 # HANDOFF.md — {{PROJECT_NAME}}
 
 > **活态交接卡**（最后更新：{{DATE}}）
-> - 开发红线与命令：[AGENTS.md](AGENTS.md) · 错题本：[LESSONS.md](LESSONS.md) · 决策账本：[docs/DECISIONS.md](docs/DECISIONS.md)
+> - 开发红线与命令：[AGENTS.md](AGENTS.md) · 错题本：[LESSONS.md](LESSONS.md){{HANDOFF_DECISIONS_LINK_ZH}}
 
 ## 当前生产与基线状态
 

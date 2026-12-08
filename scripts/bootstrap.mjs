@@ -190,7 +190,7 @@ function buildGovernanceObject({
 
   const verifyCmdByStack = {
     python: 'pytest',
-    go: 'go test ./...',
+    go: 'go test',
     rust: 'cargo test',
     swift: 'swift test',
   };
@@ -386,6 +386,8 @@ export function runBootstrap(options = {}) {
     DECISIONS_READ_LINE: includeDecisions ? ' Also check [docs/DECISIONS.md](docs/DECISIONS.md) before changing architecture or UX.' : '',
     DECISIONS_READ_LINE_ZH: includeDecisions ? '涉及产品/交互/架构边界前，先读 [docs/DECISIONS.md](docs/DECISIONS.md)。' : '',
     DECISIONS_READ_LINE_BI: includeDecisions ? ' Check [docs/DECISIONS.md](docs/DECISIONS.md) before architectural changes.' : '',
+    HANDOFF_DECISIONS_LINK: includeDecisions ? ' · Decisions: [docs/DECISIONS.md](docs/DECISIONS.md)' : '',
+    HANDOFF_DECISIONS_LINK_ZH: includeDecisions ? ' · 决策账本：[docs/DECISIONS.md](docs/DECISIONS.md)' : '',
     DOMAIN_ROUTING_ROWS: buildDomainRows({ toolsDir, testDir: traits.testDir, includeDecisions, includeFacts, lang: 'en' }),
     DOMAIN_ROUTING_ROWS_ZH: buildDomainRows({ toolsDir, testDir: traits.testDir, includeDecisions, includeFacts, lang: 'zh' }),
     EXTRA_FORBIDDEN_CASES: zeroDep
@@ -506,11 +508,6 @@ export function runBootstrap(options = {}) {
       renderTemplate(pickTemplate(['github/PULL_REQUEST_TEMPLATE.standard.md']), vars),
       { overwrite: false },
     );
-    writeTarget(
-      '.github/workflows/ci.yml',
-      renderTemplate(pickTemplate(['github/ci.yml']), vars),
-      { overwrite: false },
-    );
   }
 
   if (isStrict || includePrTriage) {
@@ -526,8 +523,11 @@ export function runBootstrap(options = {}) {
     );
   }
 
-  if (isStrict) {
+  if (isStandardOrUp) {
     writeTarget('.github/workflows/ci.yml', renderTemplate(pickTemplate(['github/ci.yml']), vars), { overwrite: false });
+  }
+
+  if (isStrict) {
     writeTarget('.github/workflows/release.yml', renderTemplate(pickTemplate(['github/release.yml']), vars), { overwrite: false });
     writeTarget('.github/release.yml', renderTemplate(pickTemplate(['github/release-notes-config.yml']), vars), { overwrite: false });
     writeTarget('.github/CODEOWNERS', renderTemplate(pickTemplate(['github/CODEOWNERS']), vars), { overwrite: false });

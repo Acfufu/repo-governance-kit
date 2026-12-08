@@ -4,12 +4,24 @@ changelog:
       - ignore-for-release
       - duplicate
       - invalid
+      - wontfix
+    authors:
+      - dependabot
+      - dependabot[bot]
   categories:
     - title: "Features"
-      labels: [enhancement, feature]
+      labels:
+        - enhancement
+        - feature
     - title: "Bug Fixes"
-      labels: [bug]
+      labels:
+        - bug
+    - title: "Security"
+      labels:
+        - security
     - title: "Documentation"
-      labels: [documentation]
+      labels:
+        - documentation
     - title: "Other Changes"
-      labels: ["*"]
+      labels:
+        - "*"

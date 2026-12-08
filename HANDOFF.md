@@ -1,6 +1,6 @@
 # HANDOFF.md — repo-governance-kit
 
-> **Living Handoff Card** (Updated: 2026-12-08 · Version: `0.1.0`)
+> **Living Handoff Card** (Updated: 2026-12-09 · Version: `0.1.0`)
 
 ## Current Baseline
 

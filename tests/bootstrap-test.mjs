@@ -76,8 +76,8 @@ for (const [profile, lang, markerFile] of [
       existsSync(join(dir, 'tools/gov/NOTICE')) &&
         readFileSync(join(dir, 'tools/gov/NOTICE'), 'utf8').includes('repo-governance-kit') &&
         existsSync(join(dir, 'tools/gov/LICENSE')) &&
-        readFileSync(join(dir, 'tools/gov/LICENSE'), 'utf8').includes('Apache License'),
-      `${profile}/${lang} vendors Apache-2.0 NOTICE and LICENSE under tools/gov/`,
+        readFileSync(join(dir, 'tools/gov/LICENSE'), 'utf8').includes('9. Accepting Warranty or Additional Liability.'),
+      `${profile}/${lang} vendors Apache-2.0 NOTICE and full LICENSE under tools/gov/`,
     );
     ok(
       ['config.mjs', 'baseline-ratchet.mjs', 'retro-digest.mjs', 'gov-ratchet.mjs', 'check-runner.mjs'].every((f) => {
@@ -142,6 +142,38 @@ withSandbox((dir) => {
   ok(restored.includes('runGovRatchet'), '--upgrade restores vendored tools/gov/ scripts');
   ok(restoredNotice.includes('repo-governance-kit'), '--upgrade restores vendored tools/gov/NOTICE');
   ok(up.operations.some((o) => o.path === 'AGENTS.md' && o.action === 'unchanged'), 'second run leaves GOV:START/END block idempotently unchanged');
+});
+
+console.log('2b. option combinations & stack regex edge cases:');
+withSandbox((dir) => {
+  runBootstrap({ target: dir, profile: 'standard', lang: 'en', withPrTriage: true });
+  ok(
+    existsSync(join(dir, '.github/workflows/ci.yml')) &&
+      existsSync(join(dir, '.github/workflows/pr-triage.yml')) &&
+      readFileSync(join(dir, '.github/PULL_REQUEST_TEMPLATE.md'), 'utf8').includes('AI Assistance Disclosure'),
+    'standard + --with-pr-triage generates ci.yml alongside pr-triage.yml and strict PR template',
+  );
+});
+withSandbox((dir) => {
+  writeFileSync(join(dir, 'go.mod'), 'module example.com/app\n\ngo 1.22\n', 'utf8');
+  runBootstrap({ target: dir, profile: 'standard', lang: 'en' });
+  const cfg = JSON.parse(readFileSync(join(dir, '.governance.json'), 'utf8'));
+  const verifyRe = new RegExp(cfg.retro.verifySignalRegex, 'i');
+  ok(
+    !cfg.retro.verifySignalRegex.includes('./...') && verifyRe.test('go test ./...'),
+    'go stack verifySignalRegex cleanly matches "go test ./..." without unescaped trailing wildcard',
+    cfg.retro.verifySignalRegex,
+  );
+});
+withSandbox((dir) => {
+  runBootstrap({ target: dir, profile: 'lite', lang: 'en', withHandoff: true });
+  const hoEn = readFileSync(join(dir, 'HANDOFF.md'), 'utf8');
+  ok(!hoEn.includes('docs/DECISIONS.md'), 'lite + --with-handoff without decisions omits dead docs/DECISIONS.md link');
+});
+withSandbox((dir) => {
+  runBootstrap({ target: dir, profile: 'lite', lang: 'zh', withHandoff: true });
+  const hoZh = readFileSync(join(dir, 'HANDOFF.md'), 'utf8');
+  ok(!hoZh.includes('docs/DECISIONS.md'), 'lite/zh + --with-handoff without decisions omits dead docs/DECISIONS.md link');
 });
 
 console.log('3. plugin manifests & zero always-on footprint:');

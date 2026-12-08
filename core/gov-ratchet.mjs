@@ -68,7 +68,10 @@ export function inspectWorkflowSecurity(triageYml, releaseYml) {
       .filter((l) => !/^\s*#/.test(l))
       .join('\n');
     findings.push({
-      ok: /\btags:\s*\n/.test(code) && !/\bpull_request(?:_target)?\b/.test(code),
+      ok:
+        /^\s*tags:\s*(?:\r?\n|\[|['"])/m.test(code) &&
+        !/\bpull_request(?:_target)?\b/.test(code) &&
+        !/^\s*branches(?:-ignore)?:\s*/m.test(code),
       name: 'release workflow triggers exclusively on version tags (never on PRs)',
     });
     findings.push({

@@ -22,30 +22,96 @@ jobs:
             const { owner, repo } = context.repo;
             const sha = context.sha;
             const REQUIRED_CHECKS = ['Governance & Offline Checks'];
-            const runs = await github.paginate(github.rest.checks.listForRef, { owner, repo, ref: sha, per_page: 100 });
-            for (const name of REQUIRED_CHECKS) {
-              const latest = runs.filter((r) => r.name === name).sort((a, b) => b.id - a.id)[0];
-              if (!latest || latest.status !== 'completed' || latest.conclusion !== 'success') {
-                core.setFailed(`Refusing Draft Release: ${name} did not succeed.`);
+            const POLL_INTERVAL_MS = 15_000;
+            const REGISTER_GRACE_MS = 45_000;
+            const MAX_WAIT_MS = 8 * 60 * 1000;
+            const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+            const start = Date.now();
+            while (true) {
+              const runs = await github.paginate(github.rest.checks.listForRef, {
+                owner,
+                repo,
+                ref: sha,
+                per_page: 100,
+              });
+              const latest = new Map();
+              for (const run of runs) {
+                if (!REQUIRED_CHECKS.includes(run.name)) continue;
+                const prev = latest.get(run.name);
+                if (!prev || run.id > prev.id) latest.set(run.name, run);
+              }
+              const elapsed = Date.now() - start;
+              const failed = [];
+              const missing = [];
+              let allPassed = true;
+              for (const name of REQUIRED_CHECKS) {
+                const r = latest.get(name);
+                if (!r) {
+                  allPassed = false;
+                  missing.push(name);
+                } else if (r.status === 'completed') {
+                  if (r.conclusion !== 'success') {
+                    allPassed = false;
+                    failed.push(`${name} (${r.conclusion})`);
+                  }
+                } else {
+                  allPassed = false;
+                }
+              }
+              if (allPassed) break;
+              if (failed.length > 0) {
+                core.setFailed(`Refusing Draft Release: required CI check(s) failed — ${failed.join(', ')}.`);
                 return;
               }
+              if (missing.length > 0 && elapsed >= REGISTER_GRACE_MS) {
+                core.setFailed(`Refusing Draft Release: missing required CI check(s) — ${missing.join(', ')}.`);
+                return;
+              }
+              if (elapsed >= MAX_WAIT_MS) {
+                core.setFailed('Timed out waiting for required CI checks.');
+                return;
+              }
+              await sleep(POLL_INTERVAL_MS);
             }
 
       - uses: actions/checkout@v7
 
-      - name: Create Draft Release
+      - name: Create Draft Release from CHANGELOG.md
         uses: actions/github-script@v9
         with:
           script: |
+            const fs = require('node:fs');
             const { owner, repo } = context.repo;
             const tag = context.ref.replace(/^refs\/tags\//, '');
+            const version = tag.replace(/^v/, '');
+
             const existing = await github.paginate(github.rest.repos.listReleases, { owner, repo, per_page: 50 });
-            if (existing.some((r) => r.tag_name === tag)) return;
+            if (existing.some((r) => r.tag_name === tag)) {
+              core.info(`Release or draft for ${tag} already exists.`);
+              return;
+            }
+
+            let notes = '';
+            if (fs.existsSync('CHANGELOG.md')) {
+              const lines = fs.readFileSync('CHANGELOG.md', 'utf8').split(/\r?\n/);
+              const headerRe = new RegExp(`^## \\[${version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\](?:\\s|$)`);
+              let cap = false;
+              const buf = [];
+              for (const line of lines) {
+                if (headerRe.test(line)) { cap = true; continue; }
+                if (cap && /^## \[/.test(line)) break;
+                if (cap) buf.push(line);
+              }
+              notes = buf.join('\n').trim();
+            }
+
             await github.rest.repos.createRelease({
               owner,
               repo,
               tag_name: tag,
               name: tag,
-              body: `Release \`${tag}\` — see \`CHANGELOG.md\`.`,
+              body: notes || `Release \`${tag}\` — see \`CHANGELOG.md\`.`,
               draft: true,
+              prerelease: version.includes('-'),
             });

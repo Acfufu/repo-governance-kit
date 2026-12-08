@@ -26,24 +26,193 @@ jobs:
         with:
           script: |
             const pr = context.payload.pull_request;
-            if (!pr || pr.draft) return;
+            if (!pr) return;
+
+            const author = (pr.user && pr.user.login) || '';
+            const authorType = (pr.user && pr.user.type) || '';
+            if (authorType === 'Bot' || author.endsWith('[bot]') || pr.draft) {
+              core.info(`Skipping triage for author=${author} type=${authorType} draft=${pr.draft}`);
+              return;
+            }
+
+            const SOURCE_ROOTS = ['core/', 'scripts/', 'recipes/', 'skills/', 'templates/'];
+            const escapeRx = (s) => s.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+            const compilePathRule = (pattern) => {
+              const norm = String(pattern || '').replace(/\\/g, '/').replace(/^\.\//, '');
+              if (!norm) return () => false;
+              if (norm.endsWith('/')) return (rel) => rel.startsWith(norm);
+              if (norm.endsWith('/**')) {
+                const dir = norm.slice(0, -3);
+                return (rel) => rel === dir || rel.startsWith(`${dir}/`);
+              }
+              if (!norm.includes('*') && !norm.includes('?')) return (rel) => rel === norm;
+              let rx = '^';
+              for (let i = 0; i < norm.length; i++) {
+                if (norm[i] === '*' && norm[i + 1] === '*') {
+                  if (norm[i + 2] === '/') {
+                    rx += '(?:.*/)?';
+                    i += 2;
+                  } else {
+                    rx += '.*';
+                    i += 1;
+                  }
+                } else if (norm[i] === '*') {
+                  rx += '[^/]*';
+                } else if (norm[i] === '?') {
+                  rx += '[^/]';
+                } else {
+                  rx += escapeRx(norm[i]);
+                }
+              }
+              const re = new RegExp(`${rx}$`);
+              return (rel) => re.test(rel);
+            };
+            const matchPrefix = (file, prefixes) => {
+              const norm = String(file || '').replace(/\\/g, '/').replace(/^\.\//, '');
+              return prefixes.some((p) => compilePathRule(p)(norm));
+            };
+
             const { owner, repo } = context.repo;
             const pull_number = pr.number;
             const strippedBody = (pr.body || '').replace(/<!--[\s\S]*?-->/g, '');
-            const files = await github.paginate(github.rest.pulls.listFiles, { owner, repo, pull_number, per_page: 100 });
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number,
+              per_page: 100,
+            });
             const filenames = files.map((f) => f.filename);
+
+            function getSection(text, headingRe) {
+              const lines = text.split(/\r?\n/);
+              let inSec = false;
+              const out = [];
+              for (const line of lines) {
+                if (/^##\s+/.test(line)) {
+                  if (inSec) break;
+                  if (headingRe.test(line)) {
+                    inSec = true;
+                    continue;
+                  }
+                } else if (inSec) {
+                  out.push(line);
+                }
+              }
+              return out.join('\n').trim();
+            }
+
+            const extractField = (sec, re) => {
+              const m = sec.match(re);
+              return m ? m[1].trim() : '';
+            };
+
             const issues = [];
 
-            const srcRoots = ['core/', 'scripts/', 'recipes/', 'skills/', 'templates/'];
-            const touchedSrc = filenames.some((f) => srcRoots.some((r) => f.startsWith(r)));
-            if (touchedSrc && !/(?:Not\s*run|未验证)\*{0,2}[ \t]*[:：][ \t]*(.+)/i.test(strippedBody)) {
-              issues.push('**Missing explicit "Not run" disclosure**: source/template files changed — fill in `Not run:` (`None` if fully covered).');
+            // 1. Sensitive / forbidden files & zero-dependency check
+            const forbiddenRules = [
+              { re: /(?:^|\/)(?:\.env(?:\..+)?|[^/]+\.(?:log|sqlite(?:-.*)?|key|pem|p12))$/, reason: 'sensitive local artifact' },
+            ];
+            const forbiddenHits = [];
+            for (const f of filenames) {
+              for (const rule of forbiddenRules) {
+                if (rule.re.test(f)) {
+                  forbiddenHits.push(`\`${f}\` (${rule.reason})`);
+                  break;
+                }
+              }
             }
-            if (filenames.some((f) => /(?:^|\/)(?:package\.json|node_modules\/)/.test(f))) {
-              issues.push('**Zero-dependency violation**: `package.json` or `node_modules/` is forbidden.');
+            if (forbiddenHits.length > 0) {
+              issues.push(`**Forbidden/sensitive file(s) detected**: ${forbiddenHits.slice(0, 6).join(', ')} — please remove before merge.`);
             }
+            if (filenames.some((f) => /(?:^|\/)(?:package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|node_modules\/)/.test(f))) {
+              issues.push('**Zero-dependency violation**: `package.json`, lockfiles, or `node_modules/` is forbidden.');
+            }
+
+            // 2. Summary check
+            const summarySec = getSection(strippedBody, /^##\s+(?:Summary|变更摘要)/i);
+            const nonChecklistBody = strippedBody.replace(/^\s*[-*]\s+\[[ xX]\].*$/gm, '').trim();
+            if ((summarySec ? summarySec.length : nonChecklistBody.length) < 12) {
+              issues.push('**Missing summary**: briefly describe the problem motivation and behavior change under Summary.');
+            }
+
+            // 3. AI Assistance Disclosure
+            const aiSec = getSection(strippedBody, /^##\s+(?:AI Assistance|AI\s*辅助披露)/i);
+            const usageVal = extractField(aiSec, /(?:Usage|使用情况)\*{0,2}[ \t]*[:：][ \t]*(.+)/i);
+            const modelVal = extractField(aiSec, /(?:Model|具体模型)\*{0,2}[ \t]*[:：][ \t]*(.+)/i);
+            const agentVal = extractField(aiSec, /(?:Agent(?:\s*\/\s*Tool)?|Agent\s*\/\s*工具)\*{0,2}[ \t]*[:：][ \t]*(.+)/i);
+            const isNoneLike = (v) => /^(?:none|no|n\/a|na|无|纯手写|手动|manual|-|—)$/i.test(v.trim());
+
+            let isAiAssisted = false;
+            if (!aiSec || (!usageVal && !modelVal && !agentVal)) {
+              issues.push('**Missing AI disclosure**: fill out the AI Assistance section (`None` if hand-written, or specific Model + Agent if AI-assisted).');
+            } else if (isNoneLike(usageVal) && (!modelVal || isNoneLike(modelVal)) && (!agentVal || isNoneLike(agentVal))) {
+              isAiAssisted = false;
+            } else {
+              isAiAssisted = true;
+              const missingParts = [];
+              if (!modelVal || isNoneLike(modelVal)) missingParts.push('Model');
+              if (!agentVal || isNoneLike(agentVal)) missingParts.push('Agent');
+              if (missingParts.length > 0) {
+                issues.push(`**Incomplete AI disclosure**: please specify ${missingParts.join(' and ')}.`);
+              }
+            }
+
+            // 4. Large PR without linked issue
+            const totalLines = files.reduce((sum, f) => sum + (f.additions || 0) + (f.deletions || 0), 0);
+            const hasIssueRef = /(?:#\d+|\/(?:issues|discussions)\/\d+)/i.test(strippedBody);
+            if ((files.length >= 10 || totalLines >= 500) && !hasIssueRef) {
+              issues.push(`**Large PR without linked Issue**: ${files.length} files (${totalLines} lines) changed — link an Issue/Discussion (e.g. \`Refs #123\`).`);
+            }
+
+            // 5. Compliance checklist
+            const redlineSec = getSection(strippedBody, /^##\s+(?:Red-Lines|红线与合规核对清单)/i);
+            const hasChecked = /^\s*[-*]\s+\[[xX]\]/m.test(redlineSec);
+            const hasUnchecked = /^\s*[-*]\s+\[\s\]/m.test(redlineSec);
+            if (!redlineSec || !hasChecked || hasUnchecked) {
+              issues.push('**Compliance checklist incomplete**: confirm and check all items in the Red-Lines & Compliance Checklist.');
+            }
+
+            // 6. Explicit "Not run" disclosure when source roots change
+            const touchedSrc = filenames.some((f) => matchPrefix(f, SOURCE_ROOTS));
+            if (touchedSrc) {
+              const verifySec = getSection(strippedBody, /^##\s+(?:Verification|校验与测试结果)/i);
+              const notRunVal = extractField(verifySec, /(?:Not\s*run|未验证)\*{0,2}[ \t]*[:：][ \t]*(.+)/i);
+              if (!notRunVal) {
+                issues.push('**Missing explicit "Not run" disclosure**: source/template files changed — fill in `Not run:` (`None` if fully covered).');
+              }
+            }
+
+            // Sync labels
+            const currentLabels = new Set((pr.labels || []).map((l) => l.name));
+            const desired = {
+              'ai-assisted': isAiAssisted,
+              'needs-triage': issues.length > 0,
+            };
+            const toAdd = Object.entries(desired).filter(([n, w]) => w && !currentLabels.has(n)).map(([n]) => n);
+            const toRemove = Object.entries(desired).filter(([n, w]) => !w && currentLabels.has(n)).map(([n]) => n);
+            if (toAdd.length > 0) {
+              try {
+                await github.rest.issues.addLabels({ owner, repo, issue_number: pull_number, labels: toAdd });
+              } catch (err) {
+                core.warning(`addLabels failed: ${err.message}`);
+              }
+            }
+            for (const name of toRemove) {
+              try {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: pull_number, name });
+              } catch (err) {
+                if (err.status !== 404) core.warning(`removeLabel(${name}) failed: ${err.message}`);
+              }
+            }
+
+            // Idempotent triage comment
             const MARKER = '<!-- gov-pr-triage -->';
-            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pull_number, per_page: 100 });
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number: pull_number,
+              per_page: 100,
+            });
             const existing = comments.find((c) => typeof c.body === 'string' && c.body.includes(MARKER));
             const FOOTER = '\n\n<sub>Governance triage powered by [repo-governance-kit](https://github.com/Acfufu/repo-governance-kit).</sub>';
             if (issues.length > 0) {
@@ -51,5 +220,10 @@ jobs:
               if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
               else await github.rest.issues.createComment({ owner, repo, issue_number: pull_number, body });
             } else if (existing) {
-              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body: `${MARKER}\nAll PR triage checks passed.${FOOTER}` });
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body: `${MARKER}\nAll PR triage checks passed.${FOOTER}`,
+              });
             }
